@@ -1,0 +1,31 @@
+name: A16.69 Xiaoxiao gaze attention
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/a1669-gaze-attention.yml'
+permissions:
+  contents: read
+jobs:
+  synthesize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: python -m pip install edge-tts==7.4.2
+      - name: Xiaoxiao only
+        run: |
+          mkdir -p voice
+          python - <<'PY'
+          import asyncio, edge_tts, pathlib, hashlib, json
+          voice="zh-CN-XiaoxiaoNeural"
+          text="注意疯狂凝视"
+          p=pathlib.Path("voice/yog_gaze_attention.mp3")
+          asyncio.run(edge_tts.Communicate(text, voice, rate="+15%").save(str(p)))
+          assert p.stat().st_size>1000
+          pathlib.Path("voice/manifest.json").write_text(json.dumps({"text":text,"voice":voice,"rate":"+15%","sha256":hashlib.sha256(p.read_bytes()).hexdigest()},ensure_ascii=False),encoding="utf8")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A1669_Xiaoxiao_GazeAttention
+          path: voice/
+          if-no-files-found: error
