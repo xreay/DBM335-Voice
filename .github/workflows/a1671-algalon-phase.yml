@@ -1,0 +1,36 @@
+name: A16.71 Algalon tank swap Xiaoxiao
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/a1671-algalon-phase.yml'
+permissions:
+  contents: read
+jobs:
+  synthesize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: python -m pip install edge-tts==7.4.2
+      - name: Generate Xiaoxiao only
+        run: |
+          mkdir -p voice
+          python - <<'PY'
+          import asyncio, edge_tts, pathlib, hashlib, json
+          voice="zh-CN-XiaoxiaoNeural"
+          lines={"alg_phase_four":"相位重击四层，立即换坦","alg_phase_five":"坦克位面转换，副坦接怪"}
+          async def main():
+              manifest={}
+              for key,text in lines.items():
+                  p=pathlib.Path("voice")/(key+".mp3")
+                  await edge_tts.Communicate(text,voice,rate="+15%").save(str(p))
+                  assert p.stat().st_size>1000
+                  manifest[key]={"text":text,"voice":voice,"rate":"+15%","sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
+              pathlib.Path("voice/manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf8")
+          asyncio.run(main())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A1671_Xiaoxiao_PhasePunch
+          path: voice/
+          if-no-files-found: error
