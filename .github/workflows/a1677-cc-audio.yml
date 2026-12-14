@@ -1,0 +1,57 @@
+name: A16.77 verified Xiaoxiao audio refresh
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/a1677-cc-audio.yml'
+permissions:
+  contents: read
+jobs:
+  synthesize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install edge-tts==7.4.2
+      - name: Generate Xiaoxiao only
+        run: |
+          mkdir -p voice
+          python - <<'PY'
+          import asyncio, edge_tts, pathlib, hashlib, json, gzip, base64
+          voice="zh-CN-XiaoxiaoNeural"
+          raw=gzip.decompress(base64.b64decode(pathlib.Path("game-voice-r2/catalog.tsv.gz.b64").read_text().strip(),validate=True))
+          assert hashlib.sha256(raw).hexdigest()=="ba7020add8343b2ffd84ee15d651323ecfbb00757bce92baf30c4b0216790d4e"
+          lines=dict(line.split("\t",1) for line in raw.decode().splitlines())
+          assert len(lines)==299
+          original=dict(lines)
+          lines.update(json.loads('''{"hod_icicle":"落冰击中你，快躲！","hod_frozen":"冰冻打击，注意坦克和全团血量！","hod_npc":"援助者被冻结，救援！","hod_fire":"获得温暖篝火增益！","tho_chain":"闪电链，保持分散！","tho_nova":"冰霜新星，注意躲避！","tho_blizzard":"暴风雪，快躲！","fre_wave":"潮汐波，注意躲避！","fre_lash_lightning":"闪电鞭笞，注意治疗！","yog_ray":"死亡射线，注意躲避！","yog_ray_hit":"死亡射线击中你，快躲！","alg_star_explode":"坍缩星爆炸，注意全团血量！","mim_assault":"突击机器人已参战，注意处理！","mim_laser_end":"激光弹幕停止，注意站位！","yog_corrupt_you":"你中了腐蚀触须减益，注意驱散！","yog_empower_actual":"强化暗影已生效，注意守护者血量！","vez_searing_done":"灼热烈焰已释放，注意全团血量！","vez_hard_actual":"困难模式已激活，转火畸体！","alg_constellation":"活体星座已参战，注意处理！","alg_darkmatter":"黑暗物质出现，注意处理！","fl_system_end":"系统关闭结束，注意载具走位","ignis_molten":"铁铸像熔化，引入水中","raz_ground":"锋鳞落地，转火首领","raz_air":"锋鳞升空，处理小怪","raz_permanent":"锋鳞永久落地","raz_breath":"烈焰吐息，注意坦克","xt_heart_end":"心脏阶段结束，转火首领","xt_hard":"心碎，困难模式已激活","xt_repair":"废料机器人正在修复首领","xt_spark":"生命火花出现，注意处理","kol_right_dead":"右臂已摧毁","kol_left_dead":"左臂已摧毁","kol_arm_return":"手臂重生，注意站位","aur_defender":"野性防御者出现","aur_revive":"野性防御者恢复行动","hod_cold_high":"刺骨之寒层数过高，立即移动","yog_guardian_many":"守护者过多，尽快击杀","yog_guardian_critical":"守护者数量危险，注意控场","alg_phase_four":"四层，立即换坦","alg_phase_five":"你已被转换位面","raz_armor_swap":"护甲熔化，准备换坦","kol_armor_defensive":"护甲粉碎，注意减伤","yog_sanity_critical":"心智过低，注意恢复","fl_overload_start":"过载已启动","fl_shutdown_dps":"系统关闭，全力输出","mim_fire_hit":"脚下有火，立即离开","mim_grounded":"空中指挥单元落地，转火","mim_airborne":"空中指挥单元升空","mim_heat":"高热，注意团血","mim_bomb_hit":"炸弹爆炸，注意团血","mim_field":"磁场，立即驱散","alg_quantum":"量子打击","alg_berserk":"首领狂暴","alg_berserk_soon":"十秒后狂暴","alg_bang_check":"大爆炸结束，请确认安全，返回外场","alg_bang_end":"大爆炸结束，返回外场","alg_cosmic_soon":"宇宙重击即将来临","alg_star_refresh":"坍缩星刷新","alg_star_first":"首批坍缩星出现","alg_phase_three":"三层，准备换坦","alg_phase_three_other":"三层，准备接怪","alg_phase_four_other":"四层，立即嘲讽","alg_phase_five_other":"坦克消失，立即接怪","yog_gaze_attention":"注意疯狂凝视"}'''))
+          for k,v in json.loads('''{"legacy_playerabilities_auramastery":"光环掌握","legacy_playerabilities_shadowmeld":"影遁","legacy_playerabilities_vanish":"消失","legacy_raidabilities_bone_spike_cast":"白骨之刺，准备转火","legacy_raidabilities_bone_storm_cast":"白骨风暴，快躲","legacy_raidabilities_choking":"窒息毒气，快躲","legacy_raidabilities_choking_soon":"窒息毒气即将来临","legacy_raidabilities_defileonyou":"你被污染点名，快跑","legacy_raidabilities_empoweredorbonyou":"你被强化烈焰球点名","legacy_raidabilities_empoweredvortex":"强化震荡漩涡，分散","legacy_raidabilities_infestsoon":"寄生即将来临","legacy_raidabilities_kineticspawn":"动力炸弹出现","legacy_raidabilities_malleable":"延展软泥，快躲","legacy_raidabilities_malleable_soon":"延展软泥即将来临","legacy_raidabilities_necroticonyou":"你中了死疽瘟疫","legacy_raidabilities_puddle_cast":"软泥滩，快躲","legacy_raidabilities_soulreapersoon":"灵魂收割即将来临","legacy_raidabilities_spirits":"邪恶灵魂出现","legacy_raidabilities_suppressersspawned":"镇压者出现","legacy_raidabilities_unchained":"无束魔法","legacy_raidabilities_vortexnear":"附近震荡漩涡，快躲"}''').items(): lines.setdefault(k,v)
+          lines.update(json.loads('''{"alg_bang_check":"大爆炸结束，安全后返回","alg_bang_end":"大爆炸结束，返回外场","yog_brain_exit":"立即撤离脑房","yog_empower_actual":"强化暗影，注意守护者","vez_searing_done":"灼热烈焰，注意团血","hod_frozen":"冰冻打击，注意团血和坦克","alg_star":"坍缩星出现，按分工处理","yog_corrupt_you":"你中了腐蚀，快驱散","fl_system_end":"系统关闭结束，注意走位","hod_cold_high":"刺骨之寒过高，快移动","alg_star_explode":"坍缩星爆炸，注意团血","yog_guardian_critical":"守护者过多，注意控场","vez_hard_actual":"困难模式激活，转火畸体","xt_heart_end":"心脏结束，转火首领","yog_gaze_soon":"疯狂凝视即将来临","mim_assault":"突击机器人出现，快处理","vez_mark_near":"附近无面者印记，快躲","alg_constellation":"活体星座出现，快处理","mim_grounded":"空中单位落地，转火","fre_gift":"生命缚誓者的礼物，转火","yog_link":"心智连接，连线靠近","xt_repair":"废料机器人修复首领","yog_squeeze_other":"队友被触须抓住，快救援","yog_guardian":"守护者低血，停止攻击","vez_mark":"无面者印记，远离人群","xt_spark":"生命火花出现，快处理","vez_vapor_soon":"萨隆邪铁蒸汽即将出现","xt_hard":"心碎，困难模式激活","raz_armor_other":"队友熔化护甲，注意层数","kol_armor_other":"队友碾压护甲，注意层数","mim_laser_end":"激光结束，注意站位","yog_guardian_many":"守护者过多，尽快击杀","alg_phase_other":"队友相位重击，注意换坦","yog_malady_near":"附近心灵疾病，快远离","alg_darkmatter":"黑暗物质出现，快处理","yog_ray_hit":"你被死亡射线击中，快躲","fre_trio":"三元素出现，转火小怪"}'''))
+          lines.update(json.loads('''{"cc_brain_exit":"脑房十秒后撤离","cc_fl_pursue_self":"你被追击，快跑","cc_fl_pursue_other":"队友被追击","cc_fl_frozen_self":"你中了霍迪尔之怒","cc_fl_frozen_other":"队友中了霍迪尔之怒","cc_raz_flame_self":"你被吞噬烈焰点名，快躲","cc_raz_flame_other":"队友被吞噬烈焰点名","cc_raz_flame_near":"队友被吞噬烈焰点名，快躲","cc_raz_armor_self":"你的熔化护甲叠层","cc_raz_armor_other":"队友熔化护甲叠层","cc_ignis_pot_self":"你被抓进炉渣之盆","cc_ignis_pot_other":"队友被抓进炉渣之盆","cc_xt_light_self":"你中了灼热之光，远离人群","cc_xt_light_other":"队友中了灼热之光","cc_xt_gravity_self":"你中了重力炸弹，远离人群","cc_xt_gravity_other":"队友中了重力炸弹","cc_ic_static_self":"你中了静电瓦解","cc_ic_static_other":"队友中了静电瓦解","cc_ic_power_self":"你中了压倒能量","cc_ic_power_other":"队友中了压倒能量","cc_ic_rune_self":"你获得能量符文","cc_ic_rune_other":"队友获得能量符文","cc_kol_eye_self":"你被眼棱点名，快跑","cc_kol_eye_other":"队友被眼棱点名","cc_kol_eye_near":"队友被眼棱点名，注意躲避","cc_kol_grip_self":"你被石之握抓住","cc_kol_grip_other":"队友被石之握抓住","cc_kol_armor_self":"你的碾压护甲叠层","cc_kol_armor_other":"队友碾压护甲叠层","cc_aur_swarm_self":"你被野性蜂拥点名","cc_aur_swarm_other":"队友被野性蜂拥点名","cc_hod_cloud_self":"你获得风暴之云","cc_hod_cloud_other":"队友获得风暴之云","cc_tho_hammer_self":"你被风暴之锤点名","cc_tho_hammer_other":"队友被风暴之锤点名","cc_tho_rune_self":"你被符文爆炸点名，快躲","cc_tho_rune_other":"队友被符文爆炸点名","cc_tho_rune_near":"队友被符文爆炸点名，快躲","cc_fre_fury_self":"你中了自然之怒，远离人群","cc_fre_fury_other":"队友中了自然之怒","cc_fre_roots_self":"你被强化铁根缠绕","cc_fre_roots_other":"队友被强化铁根缠绕","cc_mim_napalm_self":"你被凝固汽油弹点名，快躲","cc_mim_napalm_other":"队友被凝固汽油弹点名","cc_mim_plasma_self":"你受到等离子冲击，开减伤","cc_mim_plasma_other":"队友受到等离子冲击","cc_vez_crash_self":"你被暗影冲击点名，快躲","cc_vez_crash_other":"队友被暗影冲击点名","cc_vez_crash_near":"队友被暗影冲击点名，快躲","cc_vez_mark_self":"你中了无面者印记，远离人群","cc_vez_mark_other":"队友中了无面者印记","cc_vez_mark_near":"队友中了无面者印记，注意躲避","cc_yog_fervor_self":"你中了萨拉的狂热","cc_yog_fervor_other":"队友中了萨拉的狂热","cc_yog_link_self":"你被脑部连接","cc_yog_link_other":"队友被脑部连接","cc_yog_malady_self":"你中了心灵疾病","cc_yog_malady_other":"队友中了心灵疾病","cc_yog_malady_near":"队友中了心灵疾病，注意躲避","cc_yog_squeeze_self":"你被触手挤压抓住","cc_yog_squeeze_other":"队友被触手挤压抓住","cc_alg_phase_self":"你的相位重击叠层","cc_alg_phase_other":"队友相位重击叠层","cc_trash_leap_self":"你被充能跳跃点名","cc_trash_leap_other":"队友被充能跳跃点名","cc_trash_sap_self":"你被能量抽取点名","cc_trash_sap_other":"队友被能量抽取点名","cc_trash_fuse_self":"你中了融合闪电","cc_trash_fuse_other":"队友中了融合闪电","cc_trash_crash_self":"你被暗影冲击点名，快躲","cc_trash_crash_other":"队友被暗影冲击点名","cc_tho_strike_self":"你中了失衡打击，开减伤","cc_tho_strike_other":"队友中了失衡打击，准备换坦","cc_alg_phase_self_1":"你的相位重击一层","cc_alg_phase_other_1":"队友相位重击一层","cc_alg_phase_self_2":"你的相位重击二层","cc_alg_phase_other_2":"队友相位重击二层","cc_alg_phase_self_3":"你的相位重击三层","cc_alg_phase_other_3":"队友相位重击三层","cc_alg_phase_self_4":"你的相位重击四层","cc_alg_phase_other_4":"队友相位重击四层","cc_alg_phase_self_5":"你的相位重击五层","cc_alg_phase_other_5":"队友相位重击五层","cc_raz_armor_self_1":"你的熔化护甲一层","cc_raz_armor_other_1":"队友熔化护甲一层","cc_raz_armor_self_2":"你的熔化护甲二层","cc_raz_armor_other_2":"队友熔化护甲二层","cc_raz_armor_self_3":"你的熔化护甲三层","cc_raz_armor_other_3":"队友熔化护甲三层","cc_raz_armor_self_4":"你的熔化护甲四层","cc_raz_armor_other_4":"队友熔化护甲四层","cc_raz_armor_self_5":"你的熔化护甲五层","cc_raz_armor_other_5":"队友熔化护甲五层","cc_kol_armor_self_1":"你的碾压护甲一层","cc_kol_armor_other_1":"队友碾压护甲一层","cc_kol_armor_self_2":"你的碾压护甲二层","cc_kol_armor_other_2":"队友碾压护甲二层","cc_kol_armor_self_3":"你的碾压护甲三层","cc_kol_armor_other_3":"队友碾压护甲三层","cc_kol_armor_self_4":"你的碾压护甲四层","cc_kol_armor_other_4":"队友碾压护甲四层","cc_kol_armor_self_5":"你的碾压护甲五层","cc_kol_armor_other_5":"队友碾压护甲五层"}'''))
+          pathlib.Path("voice/catalog_original.json").write_text(json.dumps(original,ensure_ascii=False),encoding="utf8")
+          sem=asyncio.Semaphore(6)
+          async def generate(key,text):
+              async with sem:
+                  p=pathlib.Path("voice")/(key+".mp3")
+                  rate="+25%"
+                  for attempt in range(4):
+                      try:
+                          await asyncio.wait_for(edge_tts.Communicate(text,voice,rate=rate).save(str(p)),timeout=45)
+                          assert p.stat().st_size>1000
+                          break
+                      except Exception:
+                          p.unlink(missing_ok=True)
+                          if attempt==3: raise
+                          await asyncio.sleep(2+attempt)
+                  return key,{"text":text,"voice":voice,"rate":rate,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
+          async def main():
+              manifest=dict(await asyncio.gather(*(generate(k,v) for k,v in lines.items())))
+              pathlib.Path("voice/manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf8")
+              print("Generated",len(manifest))
+          asyncio.run(main())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A1677_CC_Xiaoxiao
+          path: voice/
+          if-no-files-found: error
