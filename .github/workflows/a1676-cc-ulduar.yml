@@ -1,0 +1,49 @@
+name: A16.76 Ulduar Xiaoxiao object-first
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/a1676-cc-ulduar.yml'
+permissions:
+  contents: read
+jobs:
+  synthesize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: python -m pip install edge-tts==7.4.2
+      - name: Generate genuine Xiaoxiao clips
+        run: |
+          mkdir -p voice
+          python - <<'PY'
+          import asyncio, edge_tts, pathlib, hashlib, json, subprocess
+          voice="zh-CN-XiaoxiaoNeural"
+          lines=json.loads('''{"cc_brain_exit":"脑房十秒后撤离","cc_fl_pursue_self":"你被追击，快跑","cc_fl_pursue_other":"队友被追击","cc_fl_frozen_self":"你中了霍迪尔之怒","cc_fl_frozen_other":"队友中了霍迪尔之怒","cc_raz_flame_self":"你被吞噬烈焰点名，快躲","cc_raz_flame_other":"队友被吞噬烈焰点名","cc_raz_flame_near":"队友被吞噬烈焰点名，注意躲避","cc_raz_armor_self":"你的熔化护甲叠层","cc_raz_armor_other":"队友熔化护甲叠层","cc_ignis_pot_self":"你被抓进炉渣之盆","cc_ignis_pot_other":"队友被抓进炉渣之盆","cc_xt_light_self":"你中了灼热之光，远离人群","cc_xt_light_other":"队友中了灼热之光","cc_xt_gravity_self":"你中了重力炸弹，远离人群","cc_xt_gravity_other":"队友中了重力炸弹","cc_ic_static_self":"你中了静电瓦解","cc_ic_static_other":"队友中了静电瓦解","cc_ic_power_self":"你中了压倒能量","cc_ic_power_other":"队友中了压倒能量","cc_ic_rune_self":"你获得能量符文","cc_ic_rune_other":"队友获得能量符文","cc_kol_eye_self":"你被眼棱点名，快跑","cc_kol_eye_other":"队友被眼棱点名","cc_kol_eye_near":"队友被眼棱点名，注意躲避","cc_kol_grip_self":"你被石之握抓住","cc_kol_grip_other":"队友被石之握抓住","cc_kol_armor_self":"你的碾压护甲叠层","cc_kol_armor_other":"队友碾压护甲叠层","cc_aur_swarm_self":"你被野性蜂拥点名","cc_aur_swarm_other":"队友被野性蜂拥点名","cc_hod_cloud_self":"你获得风暴之云","cc_hod_cloud_other":"队友获得风暴之云","cc_tho_hammer_self":"你被风暴之锤点名","cc_tho_hammer_other":"队友被风暴之锤点名","cc_tho_rune_self":"你被符文爆炸点名，快躲","cc_tho_rune_other":"队友被符文爆炸点名","cc_tho_rune_near":"队友被符文爆炸点名，注意躲避","cc_fre_fury_self":"你中了自然之怒，远离人群","cc_fre_fury_other":"队友中了自然之怒","cc_fre_roots_self":"你被强化铁根缠绕","cc_fre_roots_other":"队友被强化铁根缠绕","cc_mim_napalm_self":"你被凝固汽油弹点名，快躲","cc_mim_napalm_other":"队友被凝固汽油弹点名","cc_mim_plasma_self":"你受到等离子冲击，开减伤","cc_mim_plasma_other":"队友受到等离子冲击","cc_vez_crash_self":"你被暗影冲击点名，快躲","cc_vez_crash_other":"队友被暗影冲击点名","cc_vez_crash_near":"队友被暗影冲击点名，快躲","cc_vez_mark_self":"你中了无面者印记，远离人群","cc_vez_mark_other":"队友中了无面者印记","cc_vez_mark_near":"队友中了无面者印记，注意躲避","cc_yog_fervor_self":"你中了萨拉的狂热","cc_yog_fervor_other":"队友中了萨拉的狂热","cc_yog_link_self":"你被脑部连接","cc_yog_link_other":"队友被脑部连接","cc_yog_malady_self":"你中了心灵疾病","cc_yog_malady_other":"队友中了心灵疾病","cc_yog_malady_near":"队友中了心灵疾病，注意躲避","cc_yog_squeeze_self":"你被触手挤压抓住","cc_yog_squeeze_other":"队友被触手挤压抓住","cc_alg_phase_self":"你的相位重击叠层","cc_alg_phase_other":"队友相位重击叠层","cc_trash_leap_self":"你被充能跳跃点名","cc_trash_leap_other":"队友被充能跳跃点名","cc_trash_sap_self":"你被能量抽取点名","cc_trash_sap_other":"队友被能量抽取点名","cc_trash_fuse_self":"你中了融合闪电","cc_trash_fuse_other":"队友中了融合闪电","cc_trash_crash_self":"你被暗影冲击点名，快躲","cc_trash_crash_other":"队友被暗影冲击点名","cc_tho_strike_self":"你中了失衡打击，开减伤","cc_tho_strike_other":"队友中了失衡打击，准备换坦","cc_alg_phase_self_1":"你的相位重击一层","cc_alg_phase_other_1":"队友相位重击一层","cc_alg_phase_self_2":"你的相位重击二层","cc_alg_phase_other_2":"队友相位重击二层","cc_alg_phase_self_3":"你的相位重击三层","cc_alg_phase_other_3":"队友相位重击三层","cc_alg_phase_self_4":"你的相位重击四层","cc_alg_phase_other_4":"队友相位重击四层","cc_alg_phase_self_5":"你的相位重击五层","cc_alg_phase_other_5":"队友相位重击五层","cc_raz_armor_self_1":"你的熔化护甲一层","cc_raz_armor_other_1":"队友熔化护甲一层","cc_raz_armor_self_2":"你的熔化护甲二层","cc_raz_armor_other_2":"队友熔化护甲二层","cc_raz_armor_self_3":"你的熔化护甲三层","cc_raz_armor_other_3":"队友熔化护甲三层","cc_raz_armor_self_4":"你的熔化护甲四层","cc_raz_armor_other_4":"队友熔化护甲四层","cc_raz_armor_self_5":"你的熔化护甲五层","cc_raz_armor_other_5":"队友熔化护甲五层","cc_kol_armor_self_1":"你的碾压护甲一层","cc_kol_armor_other_1":"队友碾压护甲一层","cc_kol_armor_self_2":"你的碾压护甲二层","cc_kol_armor_other_2":"队友碾压护甲二层","cc_kol_armor_self_3":"你的碾压护甲三层","cc_kol_armor_other_3":"队友碾压护甲三层","cc_kol_armor_self_4":"你的碾压护甲四层","cc_kol_armor_other_4":"队友碾压护甲四层","cc_kol_armor_self_5":"你的碾压护甲五层","cc_kol_armor_other_5":"队友碾压护甲五层"}''')
+          sem=asyncio.Semaphore(4)
+          async def generate(key,text):
+              async with sem:
+                  p=pathlib.Path("voice")/(key+".mp3")
+                  for attempt in range(4):
+                      try:
+                          await edge_tts.Communicate(text,voice,rate="+25%").save(str(p))
+                          assert p.stat().st_size>1000
+                          break
+                      except Exception:
+                          p.unlink(missing_ok=True)
+                          if attempt==3: raise
+                          await asyncio.sleep(2+attempt)
+                  out=p.with_suffix(".ogg")
+                  subprocess.run(["ffmpeg","-v","error","-y","-i",str(p),"-af","silenceremove=start_periods=1:start_duration=0.02:start_threshold=-48dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-48dB,areverse,acompressor=threshold=0.15:ratio=3:attack=5:release=80,alimiter=limit=0.9","-ar","44100","-ac","1","-c:a","libvorbis","-q:a","4",str(out)],check=True)
+                  p.unlink()
+                  duration=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(out)]))
+                  return key,{"text":text,"voice":voice,"rate":"+25%","sha256":hashlib.sha256(out.read_bytes()).hexdigest(),"duration":duration}
+          async def main():
+              manifest=dict(await asyncio.gather(*(generate(k,v) for k,v in lines.items())))
+              pathlib.Path("voice/manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf8")
+          asyncio.run(main())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A1676_CC_Xiaoxiao
+          path: voice/
+          if-no-files-found: error
