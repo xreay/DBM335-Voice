@@ -1,0 +1,46 @@
+name: A16.77 final Xiaoxiao semantics and short warnings
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/a1677-cc-audio-final.yml'
+permissions:
+  contents: read
+jobs:
+  synthesize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - run: python -m pip install edge-tts==7.4.2
+      - name: Generate Xiaoxiao only
+        run: |
+          mkdir -p voice
+          python - <<'PY'
+          import asyncio, edge_tts, pathlib, hashlib, json
+          voice="zh-CN-XiaoxiaoNeural"
+          lines=json.loads('''{"alg_star":"坍缩星低血，注意团血","alg_phase_other":"相位重击，注意坦克层数","yog_guardian":"守护者低血，注意控血","yog_gaze_soon":"疯狂凝视即将释放，转身","vez_vapor_soon":"萨隆邪铁蒸汽预计出现","hod_cold_high":"刺骨之寒层数高，快移动","fl_system_end":"系统关闭结束，载具走位","mim_grounded":"空中指挥单元落地，转火","cc_vez_mark_self":"你中无面者印记，远离人群","cc_tho_strike_other":"队友中失衡打击，准备换坦","hod_frozen":"冰冻打击，注意坦克团血","yog_squeeze_other":"队友被触须抓住，快救","cc_yog_malady_near":"队友中心灵疾病，快远离","cc_xt_light_self":"你中灼热之光，远离人群","cc_xt_gravity_self":"你中重力炸弹，远离人群","cc_mim_napalm_self":"你被凝固汽油弹点名，快躲","cc_fre_fury_self":"你中自然之怒，远离人群","cc_tho_rune_near":"队友中符文爆炸，快躲","cc_raz_flame_near":"队友中吞噬烈焰，快躲","cc_vez_crash_near":"队友中暗影冲击，快躲","cc_kol_eye_near":"队友被眼棱锁定，快躲","cc_mim_plasma_self":"你中等离子冲击，开减伤","alg_bang_check":"大爆炸结束，确认安全再回","alg_bang_end":"大爆炸结束，返回外场"}''')
+          sem=asyncio.Semaphore(4)
+          async def gen(key,text):
+              async with sem:
+                  p=pathlib.Path("voice")/(key+".mp3")
+                  rate="+30%"
+                  for attempt in range(4):
+                      try:
+                          await asyncio.wait_for(edge_tts.Communicate(text,voice,rate=rate).save(str(p)),timeout=40)
+                          assert p.stat().st_size>1000
+                          break
+                      except Exception:
+                          p.unlink(missing_ok=True)
+                          if attempt==3: raise
+                          await asyncio.sleep(2+attempt)
+                  return key,{"text":text,"voice":voice,"rate":rate,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
+          async def main():
+              manifest=dict(await asyncio.gather(*(gen(k,v) for k,v in lines.items())))
+              pathlib.Path("voice/manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf8")
+          asyncio.run(main())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A1677_CC_Xiaoxiao_Final
+          path: voice/
+          if-no-files-found: error
