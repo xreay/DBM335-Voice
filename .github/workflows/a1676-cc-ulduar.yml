@@ -32,11 +32,7 @@ jobs:
                           p.unlink(missing_ok=True)
                           if attempt==3: raise
                           await asyncio.sleep(2+attempt)
-                  out=p.with_suffix(".ogg")
-                  subprocess.run(["ffmpeg","-v","error","-y","-i",str(p),"-af","silenceremove=start_periods=1:start_duration=0.02:start_threshold=-48dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-48dB,areverse,acompressor=threshold=0.15:ratio=3:attack=5:release=80,alimiter=limit=0.9","-ar","44100","-ac","1","-c:a","libvorbis","-q:a","4",str(out)],check=True)
-                  p.unlink()
-                  duration=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(out)]))
-                  return key,{"text":text,"voice":voice,"rate":"+25%","sha256":hashlib.sha256(out.read_bytes()).hexdigest(),"duration":duration}
+                  return key,{"text":text,"voice":voice,"rate":"+25%","sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
           async def main():
               manifest=dict(await asyncio.gather(*(generate(k,v) for k,v in lines.items())))
               pathlib.Path("voice/manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf8")
