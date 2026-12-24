@@ -1,0 +1,23 @@
+name: Export existing StarTimer voice assets
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/startimer335-voice-export.yml'
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Retrieve existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download startimer335-v1.8.0-xiaoxiao --repo "$GITHUB_REPOSITORY" --pattern 'StarTimer335_v1.8.0_Xiaoxiao_Voice.zip'
+          unzip -t StarTimer335_v1.8.0_Xiaoxiao_Voice.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StarTimer335-Xiaoxiao-voice-export
+          path: StarTimer335_v1.8.0_Xiaoxiao_Voice.zip
+          if-no-files-found: error
