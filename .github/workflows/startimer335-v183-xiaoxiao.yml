@@ -1,0 +1,73 @@
+name: StarTimer335 v1.8.3 Xiaoxiao voice
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/startimer335-v183-xiaoxiao.yml'
+permissions:
+  contents: write
+jobs:
+  synthesize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: python -m pip install edge-tts==7.4.2
+      - run: command -v ffmpeg && command -v ffprobe || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Generate and validate 12 Xiaoxiao clips
+        run: |
+          python - <<'PY'
+          import asyncio, pathlib, subprocess, hashlib, json, edge_tts, zipfile
+          voice='zh-CN-XiaoxiaoNeural'
+          rate='+15%'
+          lines={'marked':'击杀目标已标记','kill':'击杀骷髅星','multi':'多星过量，注意停手','risk':'集中爆星异常，注意团血'}
+          for i,n in enumerate('一二三四',1):
+              lines['designate'+str(i)]=n+'号星，转黑洞目标'
+              lines['resume'+str(i)]='继续修'+n+'号星'
+          assert len(lines)==12
+          root=pathlib.Path('out/StarTimer335')
+          dest=root/'Voice';dest.mkdir(parents=True,exist_ok=True)
+          tmp=pathlib.Path('tmp');tmp.mkdir(exist_ok=True)
+          sem=asyncio.Semaphore(3)
+          async def gen(key,txt):
+              async with sem:
+                  mp3=tmp/(key+'.mp3');ogg=dest/(key+'.ogg')
+                  for attempt in range(4):
+                      try:
+                          await asyncio.wait_for(edge_tts.Communicate(txt,voice,rate=rate).save(str(mp3)),timeout=45)
+                          assert mp3.stat().st_size>1000
+                          break
+                      except Exception:
+                          mp3.unlink(missing_ok=True)
+                          if attempt==3: raise
+                          await asyncio.sleep(2+attempt)
+                  subprocess.run(['ffmpeg','-v','error','-y','-i',str(mp3),'-ac','1','-ar','44100','-c:a','libvorbis','-q:a','4',str(ogg)],check=True)
+                  subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(ogg),'-f','null','-'],check=True)
+                  probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(ogg)]))
+                  s=probe['streams'][0];sec=float(probe['format']['duration'])
+                  assert s['codec_name']=='vorbis' and s['sample_rate']=='44100' and s['channels']==1 and 0.15<sec<5
+                  print(key,txt,round(sec,3),flush=True)
+                  return key,dict(text=txt,voice=voice,rate=rate,duration=sec,sha256=hashlib.sha256(ogg.read_bytes()).hexdigest())
+          async def main():
+              m=dict(await asyncio.gather(*(gen(k,v) for k,v in lines.items())))
+              assert len(m)==12
+              (root/'VoiceAssets.lua').write_text('-- XiaoxiaoNeural, verified OGG clips\nStarTimer335VoiceAssets={\n'+''.join(f'  {k}={v["duration"]:.3f},\n' for k,v in m.items())+'}\n',encoding='utf-8')
+              pathlib.Path('StarTimer335_Xiaoxiao_manifest.json').write_text(json.dumps(m,ensure_ascii=False,indent=2),encoding='utf-8')
+              with zipfile.ZipFile('StarTimer335_v1.8.3_Xiaoxiao_Voice.zip','w',zipfile.ZIP_DEFLATED) as z:
+                  for p in sorted(root.rglob('*')):
+                      if p.is_file(): z.write(p,p.relative_to('out'))
+              with zipfile.ZipFile('StarTimer335_v1.8.3_Xiaoxiao_Voice.zip') as z:
+                  assert z.testzip() is None and len(z.namelist())==13
+              print('PASS: 12/12 clips generated and decoded, manifest and ZIP verified.')
+          asyncio.run(main())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: startimer335-v183-xiaoxiao
+          path: |
+            StarTimer335_v1.8.3_Xiaoxiao_Voice.zip
+            StarTimer335_Xiaoxiao_manifest.json
+      - name: Publish independent voice overlay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create startimer335-v1.8.3-xiaoxiao StarTimer335_v1.8.3_Xiaoxiao_Voice.zip StarTimer335_Xiaoxiao_manifest.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "StarTimer335 v1.8.3 Xiaoxiao Voice" --notes "12 XiaoxiaoNeural OGG clips; New clips only; merge manifest with existing 30 clips." || gh release upload startimer335-v1.8.3-xiaoxiao StarTimer335_v1.8.3_Xiaoxiao_Voice.zip StarTimer335_Xiaoxiao_manifest.json --repo "$GITHUB_REPOSITORY" --clobber
